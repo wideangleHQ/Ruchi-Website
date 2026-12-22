@@ -16,6 +16,10 @@ import type { Cart } from "./types";
 import { shopifyFetch } from "./client";
 import { planRecipeKit } from "@/utils/recipe-kit";
 import { getCartIssues } from "@/utils/cart-health";
+import {
+  isShopifyHostedCheckoutEnabled,
+  isValidShopifyCheckoutUrl,
+} from "@/lib/razorpay/checkout-config";
 
 const CART_COOKIE = "cartId";
 const CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -201,7 +205,9 @@ export async function buyNowAction(
   redirect(checkoutUrl);
 }
 
-export async function redirectToCheckoutAction(): Promise<void> {
+export async function redirectToCheckoutAction(
+  _prevState?: CartActionState
+): Promise<CartActionState> {
   const cartId = await getCartId();
   if (!cartId) redirect("/cart");
 
@@ -210,6 +216,16 @@ export async function redirectToCheckoutAction(): Promise<void> {
 
   // Re-validate against live Shopify data: the browser's copy may be stale (item sold out, stock reduced, price changed).
   if (getCartIssues(cart).length > 0) redirect("/cart");
+
+  if (!isShopifyHostedCheckoutEnabled()) {
+    redirect("/checkout");
+  }
+
+  if (!isValidShopifyCheckoutUrl(cart.checkoutUrl)) {
+    return {
+      error: "Shopify checkout URL is currently unavailable. Please refresh your cart and try again.",
+    };
+  }
 
   redirect(cart.checkoutUrl);
 }

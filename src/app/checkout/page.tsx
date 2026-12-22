@@ -4,6 +4,11 @@ import { redirect } from "next/navigation";
 import { getCartFromCookies } from "@/lib/shopify/cart-actions";
 import { CA_COOKIES, getCustomer } from "@/lib/shopify/customer-account";
 import { calculateAuthoritativePricing, CheckoutPricingError } from "@/lib/razorpay/pricing";
+import {
+  isShopifyHostedCheckoutEnabled,
+  isValidShopifyCheckoutUrl,
+} from "@/lib/razorpay/checkout-config";
+import { getCartIssues } from "@/utils/cart-health";
 import { CheckoutClient } from "@/components/checkout/checkout-client";
 
 export const metadata: Metadata = {
@@ -20,6 +25,16 @@ export default async function CheckoutPage({
 }) {
   const params = await searchParams;
   const [cart, cookieStore] = await Promise.all([getCartFromCookies(), cookies()]);
+
+  // Temporary production mode: route direct /checkout visits to Shopify-hosted checkout
+  // unless returning with an existing Razorpay order recovery reference.
+  if (isShopifyHostedCheckoutEnabled() && !params.razorpayOrderId) {
+    if (cart && getCartIssues(cart).length === 0 && isValidShopifyCheckoutUrl(cart.checkoutUrl)) {
+      redirect(cart.checkoutUrl);
+    }
+    redirect("/cart");
+  }
+
   const accessToken = cookieStore.get(CA_COOKIES.access)?.value;
   const customer = accessToken ? await getCustomer(accessToken) : null;
 

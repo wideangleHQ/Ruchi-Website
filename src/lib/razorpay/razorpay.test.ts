@@ -11,6 +11,10 @@ import {
   CheckoutPricingError,
   STANDARD_SHIPPING_PAISE,
 } from "./pricing.ts";
+import {
+  isShopifyHostedCheckoutEnabled,
+  isValidShopifyCheckoutUrl,
+} from "./checkout-config.ts";
 import type { Cart } from "../shopify/types.ts";
 
 function makeCart(amountRupees: number, opts?: { available?: boolean; qty?: number; stock?: number }): Cart {
@@ -162,4 +166,35 @@ test("calculateAuthoritativePricing computes offers and shipping accurately in p
   assert.equal(p1000.afterDiscountPaise, 80000);
   assert.equal(p1000.shippingPaise, 0);
   assert.equal(p1000.totalPaise, 80000);
+});
+
+test("isShopifyHostedCheckoutEnabled defaults to true and disables only on 'false'", () => {
+  const prev = process.env.SHOPIFY_HOSTED_CHECKOUT;
+  try {
+    delete process.env.SHOPIFY_HOSTED_CHECKOUT;
+    assert.equal(isShopifyHostedCheckoutEnabled(), true);
+
+    process.env.SHOPIFY_HOSTED_CHECKOUT = "true";
+    assert.equal(isShopifyHostedCheckoutEnabled(), true);
+
+    process.env.SHOPIFY_HOSTED_CHECKOUT = "false";
+    assert.equal(isShopifyHostedCheckoutEnabled(), false);
+
+    process.env.SHOPIFY_HOSTED_CHECKOUT = "FALSE";
+    assert.equal(isShopifyHostedCheckoutEnabled(), false);
+  } finally {
+    if (prev === undefined) delete process.env.SHOPIFY_HOSTED_CHECKOUT;
+    else process.env.SHOPIFY_HOSTED_CHECKOUT = prev;
+  }
+});
+
+test("isValidShopifyCheckoutUrl accepts https URLs and rejects missing/invalid URLs", () => {
+  assert.equal(
+    isValidShopifyCheckoutUrl("https://kbvhs0-iu.myshopify.com/checkouts/cn/abc123"),
+    true
+  );
+  assert.equal(isValidShopifyCheckoutUrl(undefined), false);
+  assert.equal(isValidShopifyCheckoutUrl(""), false);
+  assert.equal(isValidShopifyCheckoutUrl("http://insecure.example.com"), false);
+  assert.equal(isValidShopifyCheckoutUrl("not-a-url"), false);
 });

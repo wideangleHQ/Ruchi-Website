@@ -1,5 +1,15 @@
 # Razorpay Standard Checkout Integration — RUCHI Foodline
 
+> **TEMPORARY PAYMENT-ROUTING CONFIGURATION (Active Default):**
+> Checkout is currently routed through **Shopify-hosted checkout (`cart.checkoutUrl`)** via `SHOPIFY_HOSTED_CHECKOUT=true` (the default when unset) as a temporary production workaround while Shopify Admin DraftOrder/Order API scopes (`read_draft_orders`, `write_draft_orders`, `read_orders`, `write_orders`) and Razorpay merchant website verification are completed.
+>
+> - **Current flow:** Cart → **Proceed to Checkout** (`redirectToCheckoutAction`) → Shopify-hosted `cart.checkoutUrl` → Existing Razorpay Shopify integration → Shopify order confirmation.
+> - **Preserved custom integration:** All custom Razorpay Standard Checkout modules (`/checkout`, `/api/checkout/*`, `/api/webhooks/razorpay`, `src/lib/razorpay/*`, `src/lib/shopify/orders.ts`) remain intact and uncalled during this temporary phase.
+> - **To restore custom Razorpay Standard Checkout:**
+>   1. Grant `read_draft_orders`, `write_draft_orders`, `read_orders`, and `write_orders` to `SHOPIFY_ADMIN_ACCESS_TOKEN`.
+>   2. Verify `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in Vercel and test in Razorpay Test Mode.
+>   3. Set `SHOPIFY_HOSTED_CHECKOUT=false` in Vercel environment variables and redeploy.
+
 ## 1. Architecture Overview
 
 RUCHI Foodline uses a headless Shopify storefront hosted on Vercel (`https://www.ruchifoodline.com`).
